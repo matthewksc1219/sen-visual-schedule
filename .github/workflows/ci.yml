@@ -27,7 +27,7 @@ jobs:
           python-version: "3.12"
 
       - name: Run Node tests
-        run: node tests/test_core.js
+        run: node tests/test.mjs
 
       - name: Install Playwright
         run: |
