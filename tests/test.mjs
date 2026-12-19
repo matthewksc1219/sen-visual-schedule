@@ -26,9 +26,18 @@ ok("三語 key 完全對齊", [...keySets[0]].every(k => keySets[1].has(k) && ke
 ok("預設繁體", html.includes('lang:"zh-Hant"'));
 
 // Offline / privacy / no ads
-ok("無外部資源（http/https src/href）", !/(src|href)\s*=\s*"https?:/i.test(html));
+// Update-check banner: same-origin version.json only. Strip its block, then
+// verify the rest of the page makes no external requests at all.
+const ucBlock = (html.match(/<!-- update-check:start -->[\s\S]*?<!-- update-check:end -->/) || [""])[0];
+const htmlNoUc = html.replace(/<!-- update-check:start -->[\s\S]*?<!-- update-check:end -->/, "");
+ok("update-check block 存在", !!ucBlock);
+ok("update-check 只排同源 version.json", ucBlock.includes('urls.push("version.json")') && (ucBlock.match(/urls\.push\(/g) || []).length === 1);
+ok("update-check 無外部 http(s) URL", !/https?:\/\//.test(ucBlock));
+ok("update-check 無 XHR/beacon", !/XMLHttpRequest|sendBeacon/.test(ucBlock));
+ok("update-check 只有一次 fetch 同源 version.json", (ucBlock.match(/fetch\(/g) || []).length === 1 && ucBlock.includes("fetch(urls[i]"));
+ok("無外部資源（http/https src/href）", !/(src|href)\s*=\s*"https?:/i.test(htmlNoUc));
 ok("無廣告字眼/廣告 SDK", !/adsense|googlesyndication|doubleclick/i.test(html));
-ok("唔收集：無 fetch/XHR/beacon", !/fetch\(|XMLHttpRequest|sendBeacon/.test(html));
+ok("唔收集：update-check 以外無 fetch/XHR/beacon", !/fetch\(|XMLHttpRequest|sendBeacon/.test(htmlNoUc));
 ok("ARASAAC 只標授權唔內嵌", html.includes("ARASAAC") && html.includes("CC BY-NC-SA") && !/arasaac\.org/i.test(html));
 ok("一鍵清除", html.includes("clearBtn") && html.includes("removeItem"));
 ok("localStorage 本機儲存", html.includes("localStorage"));
