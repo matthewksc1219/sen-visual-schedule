@@ -75,3 +75,7 @@ sizes, high contrast, reduced motion and ARIA labels. Just open `index.html` in 
 If ARASAAC pictograms are used in future, CC BY-NC-SA attribution and non-commercial terms
 apply; this version embeds no ARASAAC images. Education support tool, not a substitute for
 professional therapy or assessment.
+
+## 授權
+
+MIT License 開源，冇廣告版、免費、任何人都可以用。見 [LICENSE](LICENSE)。
