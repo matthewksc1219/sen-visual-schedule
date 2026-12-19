@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Original icon: calendar + sun + star + tick. Drawn for this project, no third-party artwork. -->
+  <rect width="96" height="96" rx="18" fill="#f4f7f2"/>
+  <rect x="8" y="14" width="80" height="72" rx="14" fill="#ffffff" stroke="#3d7a4a" stroke-width="5"/>
+  <rect x="8" y="14" width="80" height="20" rx="10" fill="#3d7a4a"/>
+  <rect x="8" y="26" width="80" height="8" fill="#3d7a4a"/>
+  <circle cx="26" cy="24" r="4" fill="#ffffff"/><circle cx="70" cy="24" r="4" fill="#ffffff"/>
+  <circle cx="32" cy="56" r="11" fill="#e8a33d"/>
+  <path d="M32 40v-5M32 77v-5M16 56h-5M53 56h-5M21 45l-4-4M47 71l-4-4M43 45l4-4M21 67l4 4" stroke="#e8a33d" stroke-width="4" stroke-linecap="round"/>
+  <path d="M66 44l3.4 7.4 8.1 1-6 5.6 1.6 8-7.1-4-7.1 4 1.6-8-6-5.6 8.1-1z" fill="#e8a33d"/>
+  <path d="M58 76l6 6 12-12" stroke="#3d7a4a" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

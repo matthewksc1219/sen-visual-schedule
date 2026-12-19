@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日程小圖卡 Visual Day Cards｜SEN視覺時間表生成器</title>
+<meta name="description" content="SEN視覺時間表生成器：原創圖卡、拖放排日程、星期表、完成星星只升不跌、A4列印、廣東話朗讀。本機儲存，唔收集兒童資料，唔賣廣告。">
+<style>
+:root{
+  --bg:#f4f7f2; --surface:#ffffff; --surface2:#eef4ea; --text:#22301f; --muted:#5c6b58;
+  --border:#cfdcc8; --accent:#3d7a4a; --accent-soft:#dcead9; --warm:#e8a33d; --warm-soft:#fbeed3;
+  --sky:#4a7fa5; --sky-soft:#ddeaf2; --rose:#b45a6e; --rose-soft:#f6e1e5; --violet:#6d5a9e; --violet-soft:#e6e0f2;
+  --radius:18px; --fs:17px; --shadow:0 2px 10px rgba(34,48,31,.08);
+}
+html[data-font="large"]{--fs:20px} html[data-font="xlarge"]{--fs:24px}
+html[data-contrast="high"]{--bg:#fff;--surface:#fff;--surface2:#fff;--text:#000;--muted:#222;--border:#000;--accent:#00551f;--accent-soft:#cfe8d2;--warm-soft:#ffe9bd;--sky-soft:#cfe4f2;--rose-soft:#f5ccd4;--violet-soft:#d9cff0;--shadow:none}
+*{box-sizing:border-box}
+body{margin:0;font-family:"PingFang HK","PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:var(--fs);line-height:1.55}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--warm);outline-offset:2px;border-radius:8px}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 18px 56px}
+header.top{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;padding:18px 0 8px}
+.brand{display:flex;gap:14px;align-items:center;min-width:260px}
+.brand .logo{width:60px;height:60px;flex:0 0 auto}
+.brand h1{font-size:1.55rem;margin:0;line-height:1.25}
+.brand p{margin:2px 0 0;color:var(--muted);font-size:.92rem}
+.top-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:flex;background:var(--surface);border:2px solid var(--border);border-radius:999px;padding:4px;gap:4px}
+.seg button{border:0;background:transparent;padding:9px 18px;border-radius:999px;font-weight:700;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+select,input[type="text"],input[type="time"],input[type="password"],input[type="number"]{background:var(--surface);border:2px solid var(--border);border-radius:12px;padding:9px 12px}
+.btn{background:var(--surface);border:2px solid var(--border);border-radius:14px;padding:10px 18px;font-weight:700;box-shadow:var(--shadow)}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.warm{background:var(--warm);border-color:var(--warm);color:#2b1d05}
+.btn.small{padding:6px 12px;border-radius:10px;font-size:.92rem}
+.btn.danger{color:#8c2f3e}
+.panel{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);margin-top:18px}
+.panel h2{margin:0 0 6px;font-size:1.25rem}
+.panel .hint{color:var(--muted);margin:0 0 14px;font-size:.95rem}
+.profiles{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.chip{display:flex;align-items:center;gap:8px;border:2px solid var(--border);background:var(--surface2);border-radius:999px;padding:8px 16px;font-weight:700}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.chip .ava{font-size:1.3rem}
+.stars{margin-left:auto;font-weight:800;color:#9a6a12;background:var(--warm-soft);border-radius:999px;padding:8px 16px}
+.daytabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.daytabs button{border:2px solid var(--border);background:var(--surface);border-radius:12px;padding:9px 15px;font-weight:700}
+.daytabs button[aria-pressed="true"]{background:var(--sky);border-color:var(--sky);color:#fff}
+.daytabs button.today{box-shadow:inset 0 -4px 0 var(--warm)}
+.nownext{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:6px 0 20px}
+.nn{border-radius:var(--radius);padding:20px;text-align:center;border:3px solid var(--border)}
+.nn.now{background:var(--accent-soft);border-color:var(--accent)}
+.nn.next{background:var(--sky-soft)}
+.nn .nn-label{font-weight:800;letter-spacing:.06em;color:var(--muted)}
+.nn .nn-emoji{font-size:4.2rem;line-height:1.2}
+.nn .nn-name{font-size:1.5rem;font-weight:800}
+.nn .nn-time{color:var(--muted);font-weight:700}
+.layout{display:grid;grid-template-columns:1.15fr .85fr;gap:20px;align-items:start}
+.section-label{display:flex;align-items:center;gap:10px;margin:22px 0 10px;font-weight:800;color:var(--muted)}
+.section-label::after{content:"";flex:1;height:2px;background:var(--border);border-radius:2px}
+.timeline{display:flex;flex-direction:column;gap:12px;min-height:60px}
+.item{display:flex;align-items:center;gap:14px;background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:12px 16px;box-shadow:var(--shadow)}
+.item.done{background:var(--accent-soft);border-color:var(--accent)}
+.item .emo{font-size:2.6rem;line-height:1;position:relative}
+.item .badge{position:absolute;right:-8px;bottom:-6px;width:20px;height:20px}
+.item .meta{flex:1;min-width:0}
+.item .name{font-weight:800;font-size:1.12rem}
+.item .sub{color:var(--muted);font-size:.92rem}
+.item .donebtn{border:3px solid var(--accent);background:var(--surface);color:var(--accent);border-radius:999px;min-width:56px;min-height:56px;font-size:1.5rem;font-weight:900}
+.item.done .donebtn{background:var(--accent);color:#fff}
+.item .tools{display:flex;gap:6px;flex-wrap:wrap}
+.iconbtn{border:2px solid var(--border);background:var(--surface);border-radius:10px;padding:5px 10px;font-weight:700}
+body[data-mode="child"] .adv-only{display:none!important}
+body[data-mode="child"] .item{padding:18px}
+body[data-mode="child"] .item .emo{font-size:3.4rem}
+body[data-mode="child"] .item .name{font-size:1.45rem}
+body[data-mode="child"] .item .sub{display:none}
+.cats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.cats button{border:2px solid var(--border);background:var(--surface);border-radius:999px;padding:8px 16px;font-weight:700}
+.cats button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px}
+.card{position:relative;border:2px solid var(--border);border-radius:16px;background:var(--surface);padding:14px 6px 10px;text-align:center;box-shadow:var(--shadow)}
+.card:hover{border-color:var(--accent)}
+.card .emo{font-size:2.5rem;line-height:1.25;display:block}
+.card .nm{font-weight:700;font-size:.95rem;display:block;margin-top:4px}
+.card .badge{position:absolute;top:6px;right:6px;width:20px;height:20px;opacity:.9}
+.card[data-cat="daily"]{background:var(--warm-soft)} .card[data-cat="school"]{background:var(--sky-soft)}
+.card[data-cat="emotion"]{background:var(--rose-soft)} .card[data-cat="reward"]{background:var(--violet-soft)}
+.card[data-cat="custom"]{background:var(--accent-soft)}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:10px}
+.week .wday{border:2px solid var(--border);border-radius:14px;padding:10px;background:var(--surface2);min-height:110px;text-align:left;width:100%}
+.week .wday h3{margin:0 0 8px;font-size:.98rem}
+.week .witem{display:flex;gap:6px;align-items:center;font-size:.88rem;padding:3px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.field{margin-bottom:12px}.field label{display:block;font-weight:700;margin-bottom:5px}
+.field input,.field select{width:100%}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:14px 24px;border-radius:999px;font-weight:800;box-shadow:0 8px 30px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .3s;z-index:50;max-width:92vw;text-align:center}
+.toast.show{opacity:1}
+html[data-motion="reduce"] *{transition:none!important;animation:none!important}
+.celebrate{animation:pop .6s ease}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.06)}100%{transform:scale(1)}}
+.timerbar{height:22px;background:var(--surface2);border:2px solid var(--border);border-radius:999px;overflow:hidden}
+.timerfill{height:100%;background:var(--sky);width:0%;transition:width 1s linear}
+footer{color:var(--muted);text-align:center;padding:28px 10px 0;font-size:.92rem}
+.empty{border:2px dashed var(--border);border-radius:var(--radius);padding:26px;text-align:center;color:var(--muted)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#printArea{display:none}
+@media (max-width:860px){.layout{grid-template-columns:1fr}.nownext{grid-template-columns:1fr 1fr}.week{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}
+@media (max-width:520px){.nownext{grid-template-columns:1fr}.nn .nn-emoji{font-size:3.4rem}.brand h1{font-size:1.3rem}.stars{margin-left:0}}
+/* ===== Print: A4 ===== */
+@page{size:A4;margin:12mm}
+@media print{
+  body{background:#fff}
+  .wrap,.toast{display:none!important}
+  #printArea{display:block;color:#000;font-family:"PingFang HK","Microsoft JhengHei","Noto Sans TC",sans-serif}
+  #printArea h1{font-size:22pt;text-align:center;margin:0 0 4mm}
+  #printArea .p-sub{text-align:center;color:#444;margin-bottom:6mm;font-size:11pt}
+  .p-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:5mm}
+  .p-card{border:1.5pt dashed #888;border-radius:6mm;padding:6mm 2mm;text-align:center;break-inside:avoid}
+  .p-card .emo{font-size:44pt;line-height:1.2;display:block}
+  .p-card .nm{font-size:15pt;font-weight:800}
+  .p-card .tm{font-size:11pt;color:#444}
+  table.p-table{width:100%;border-collapse:collapse;font-size:13pt}
+  table.p-table th,table.p-table td{border:1pt solid #888;padding:3mm;text-align:left;vertical-align:middle}
+  table.p-table .emo{font-size:26pt}
+  .p-page{break-after:page}
+  .p-stars{font-size:14pt;text-align:center;margin-top:6mm}
+}
+</style>
+</head>
+<body data-mode="child">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-sun" viewBox="0 0 48 48"><circle cx="24" cy="24" r="10" fill="#e8a33d"/><g stroke="#e8a33d" stroke-width="4" stroke-linecap="round"><path d="M24 4v6M24 38v6M4 24h6M38 24h6M10 10l4 4M34 34l4 4M38 10l-4 4M14 34l-4 4"/></g></symbol>
+<symbol id="i-moon" viewBox="0 0 48 48"><path d="M36 30A16 16 0 1 1 18 12a13 13 0 0 0 18 18z" fill="#6d5a9e"/></symbol>
+<symbol id="i-drop" viewBox="0 0 48 48"><path d="M24 4c8 12 14 19 14 27a14 14 0 1 1-28 0c0-8 6-15 14-27z" fill="#4a7fa5"/></symbol>
+<symbol id="i-book" viewBox="0 0 48 48"><path d="M8 8h14v32H8zM26 8h14v32H26z" fill="#4a7fa5"/><path d="M22 8v32M26 8v32" stroke="#fff" stroke-width="2"/></symbol>
+<symbol id="i-star" viewBox="0 0 48 48"><path d="M24 4l6 13 14 2-10 10 2 14-12-7-12 7 2-14L4 19l14-2z" fill="#e8a33d"/></symbol>
+<symbol id="i-heart" viewBox="0 0 48 48"><path d="M24 42S6 30 6 17a10 10 0 0 1 18-6 10 10 0 0 1 18 6c0 13-18 25-18 25z" fill="#b45a6e"/></symbol>
+<symbol id="i-home" viewBox="0 0 48 48"><path d="M6 24L24 8l18 16v18H30V30H18v12H6z" fill="#3d7a4a"/></symbol>
+<symbol id="i-clock" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="#fff" stroke="#4a7fa5" stroke-width="4"/><path d="M24 13v11l8 5" stroke="#4a7fa5" stroke-width="4" fill="none" stroke-linecap="round"/></symbol>
+<symbol id="i-logo" viewBox="0 0 96 96"><rect x="8" y="14" width="80" height="72" rx="14" fill="#fff" stroke="#3d7a4a" stroke-width="5"/><rect x="8" y="14" width="80" height="20" rx="10" fill="#3d7a4a"/><circle cx="26" cy="24" r="4" fill="#fff"/><circle cx="70" cy="24" r="4" fill="#fff"/><circle cx="32" cy="56" r="11" fill="#e8a33d"/><path d="M32 40v-5M32 77v-5M16 56h-5M53 56h-5M21 45l-4-4M47 71l-4-4M43 45l4-4M21 67l4 4" stroke="#e8a33d" stroke-width="4" stroke-linecap="round"/><path d="M66 44l3.4 7.4 8.1 1-6 5.6 1.6 8-7.1-4-7.1 4 1.6-8-6-5.6 8.1-1z" fill="#e8a33d"/><path d="M58 76l6 6 12-12" stroke="#3d7a4a" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+
+<div class="wrap">
+<header class="top">
+  <div class="brand">
+    <svg class="logo" aria-hidden="true"><use href="#i-logo"/></svg>
+    <div><h1 data-i18n="appTitle">日程小圖卡</h1><p data-i18n="appSub">SEN視覺時間表生成器 · 睇圖就知下一步</p></div>
+  </div>
+  <div class="top-controls">
+    <div class="seg" role="group" aria-label="mode">
+      <button id="modeChild" aria-pressed="true" data-i18n="modeChild">小朋友</button>
+      <button id="modeAdv" aria-pressed="false" data-i18n="modeAdv">家長／教師</button>
+    </div>
+    <label class="sr-only" for="langSel">Language</label>
+    <select id="langSel" aria-label="Language">
+      <option value="zh-Hant">繁體中文</option><option value="zh-Hans">简体中文</option><option value="en">English</option>
+    </select>
+  </div>
+</header>
+
+<section class="panel" aria-labelledby="profileH">
+  <h2 id="profileH" data-i18n="whoToday">今日邊個用？</h2>
+  <p class="hint" data-i18n="profileHint">可以加多位小朋友檔案；只存喺呢部裝置，唔使真名，花名就得。</p>
+  <div class="profiles" id="profileBar"></div>
+</section>
+
+<section class="panel" aria-labelledby="schedH">
+  <div class="row" style="justify-content:space-between">
+    <h2 id="schedH" data-i18n="todaySchedule">我嘅時間表</h2>
+    <div class="row">
+      <div class="seg" role="group" aria-label="view">
+        <button id="viewDay" aria-pressed="true" data-i18n="viewDay">逐日</button>
+        <button id="viewWeek" aria-pressed="false" data-i18n="viewWeek">星期表</button>
+      </div>
+      <button class="btn" id="speakNowBtn">🔊 <span data-i18n="speakNow">讀畀我聽</span></button>
+    </div>
+  </div>
+  <div class="daytabs" id="dayTabs" role="group" aria-label="weekday"></div>
+  <div id="dayView">
+    <div class="nownext" id="nowNext"></div>
+    <div class="layout">
+      <div>
+        <div id="timeline"></div>
+        <div class="row adv-only" style="margin-top:16px">
+          <label><span data-i18n="addTime">加入時間</span> <input type="time" id="addTime" value="08:00"></label>
+          <span class="hint" style="margin:0" data-i18n="addHint">撳右邊圖卡，或者拖入嚟，就加到呢一日。</span>
+        </div>
+      </div>
+      <div class="adv-only" aria-labelledby="libH">
+        <h2 id="libH" data-i18n="library">圖卡庫</h2>
+        <p class="hint" data-i18n="libHint">原創圖卡，唔用受版權保護圖片。撳一下加入，拖放都可以。</p>
+        <div class="cats" id="catTabs"></div>
+        <div class="lib" id="libGrid"></div>
+      </div>
+    </div>
+    <div id="emotionBox"></div>
+  </div>
+  <div id="weekView" hidden><div class="week" id="weekGrid"></div></div>
+</section>
+
+<section class="panel adv-only" aria-labelledby="tplH">
+  <h2 id="tplH" data-i18n="templates">範本</h2>
+  <p class="hint" data-i18n="tplHint">一撳套用到而家揀緊嗰日（會取代嗰日原有安排，可以先匯出備份）。</p>
+  <div class="row" id="tplRow"></div>
+  <h2 style="margin-top:26px" data-i18n="timerH">溫和計時器</h2>
+  <p class="hint" data-i18n="timerHint">慢慢嚟，唔使急。時間到只會溫和提示，唔會扣星。</p>
+  <div class="row">
+    <label><span data-i18n="minutes">分鐘</span> <input type="number" id="timerMin" value="5" min="1" max="60" style="width:90px"></label>
+    <button class="btn primary" id="timerStart" data-i18n="timerStart">開始</button>
+    <button class="btn" id="timerStop" data-i18n="timerStop">停低</button>
+    <strong id="timerText" aria-live="polite"></strong>
+  </div>
+  <div class="timerbar" style="margin-top:12px" aria-hidden="true"><div class="timerfill" id="timerFill"></div></div>
+</section>
+
+<section class="panel adv-only" aria-labelledby="editH">
+  <h2 id="editH" data-i18n="editLib">編輯圖卡庫</h2>
+  <p class="hint" data-i18n="editLibHint">加自己嘅圖卡：揀一個 emoji，加三語文字。只存本機。</p>
+  <form id="customForm" class="grid2">
+    <div class="field"><label for="cfEmoji" data-i18n="cfEmoji">Emoji</label><input id="cfEmoji" type="text" maxlength="4" value="🌈" required></div>
+    <div class="field"><label for="cfHant" data-i18n="cfHant">繁體文字</label><input id="cfHant" type="text" maxlength="20" required></div>
+    <div class="field"><label for="cfHans" data-i18n="cfHans">簡體文字</label><input id="cfHans" type="text" maxlength="20"></div>
+    <div class="field"><label for="cfEn" data-i18n="cfEn">English</label><input id="cfEn" type="text" maxlength="30"></div>
+    <div><button class="btn primary" type="submit" data-i18n="cfAdd">加入圖卡庫</button></div>
+  </form>
+  <div id="customList" class="row" style="margin-top:14px"></div>
+</section>
+
+<section class="panel adv-only" aria-labelledby="printH">
+  <h2 id="printH" data-i18n="printH">列印同匯出</h2>
+  <p class="hint" data-i18n="printHint">A4 圖卡版可以剪出嚟貼牆；時間表版一頁睇晒全日。批量列印會印晒所有小朋友。</p>
+  <div class="row">
+    <button class="btn warm" id="printCards" data-i18n="printCards">🖨 A4圖卡版</button>
+    <button class="btn warm" id="printTable" data-i18n="printTable">🖨 A4時間表版</button>
+    <button class="btn" id="printLib" data-i18n="printLib">🖨 列印成個圖卡庫</button>
+    <button class="btn" id="printBatch" data-i18n="printBatch">🖨 批量列印（全部小朋友）</button>
+  </div>
+  <div class="row" style="margin-top:14px">
+    <button class="btn" id="exportBtn" data-i18n="exportBtn">匯出 JSON 備份</button>
+    <label class="btn" for="importFile" style="cursor:pointer" data-i18n="importBtn">匯入 JSON</label>
+    <input type="file" id="importFile" accept="application/json,.json" class="sr-only">
+  </div>
+</section>
+
+<section class="panel" aria-labelledby="setH">
+  <h2 id="setH" data-i18n="settings">設定同私隱</h2>
+  <div class="grid2">
+    <div class="field"><label for="fontSel" data-i18n="fontSize">字體大小</label>
+      <select id="fontSel"><option value="normal" data-i18n="fontNormal">標準</option><option value="large" data-i18n="fontLarge">大</option><option value="xlarge" data-i18n="fontXLarge">特大</option></select></div>
+    <div class="field"><label for="contrastSel" data-i18n="contrast">對比</label>
+      <select id="contrastSel"><option value="normal" data-i18n="contrastNormal">柔和（低刺激）</option><option value="high" data-i18n="contrastHigh">高對比</option></select></div>
+    <div class="field"><label for="motionSel" data-i18n="motion">動畫</label>
+      <select id="motionSel"><option value="normal" data-i18n="motionNormal">溫和動畫</option><option value="reduce" data-i18n="motionReduce">減少動畫</option></select></div>
+    <div class="field adv-only"><label for="pinInput" data-i18n="pinH">家長 PIN（鎖編輯模式，可選）</label>
+      <div class="row"><input type="password" id="pinInput" inputmode="numeric" maxlength="8" style="flex:1" autocomplete="off">
+      <button class="btn small" id="pinSet" data-i18n="pinSet">設定／清除</button></div></div>
+  </div>
+  <p class="hint" data-i18n="privacyNote">私隱：所有資料只存喺呢部裝置（localStorage），唔上傳、唔收集兒童資料、冇廣告。呢個係教育支援工具，唔取代專業治療或評估。</p>
+  <p class="hint" data-i18n="arasaacNote">圖卡為原創設計（emoji＋原創 SVG）。如日後使用 ARASAAC 圖示，須按 CC BY-NC-SA 授權標示出處、非商業使用；本版冇內嵌 ARASAAC 圖。</p>
+  <button class="btn danger adv-only" id="clearBtn" data-i18n="clearAll">一鍵清除全部資料</button>
+</section>
+
+<footer><span data-i18n="footerNote">日程小圖卡 v1.0.0 · 完成只會加星，星星只升不跌 · 離線可用</span></footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="printArea" aria-hidden="true"></div>
+<script>
+"use strict";
+/* ===== i18n ===== */
+const I18N={
+"zh-Hant":{appTitle:"日程小圖卡",appSub:"SEN視覺時間表生成器 · 睇圖就知下一步",modeChild:"小朋友",modeAdv:"家長／教師",whoToday:"今日邊個用？",profileHint:"可以加多位小朋友檔案；只存喺呢部裝置，唔使真名，花名就得。",todaySchedule:"我嘅時間表",viewDay:"逐日",viewWeek:"星期表",speakNow:"讀畀我聽",addTime:"加入時間",addHint:"撳右邊圖卡，或者拖入嚟，就加到呢一日。",library:"圖卡庫",libHint:"原創圖卡，唔用受版權保護圖片。撳一下加入，拖放都可以。",templates:"範本",tplHint:"一撳套用到而家揀緊嗰日（會取代嗰日原有安排，可以先匯出備份）。",timerH:"溫和計時器",timerHint:"慢慢嚟，唔使急。時間到只會溫和提示，唔會扣星。",minutes:"分鐘",timerStart:"開始",timerStop:"停低",editLib:"編輯圖卡庫",editLibHint:"加自己嘅圖卡：揀一個 emoji，加三語文字。只存本機。",cfEmoji:"Emoji",cfHant:"繁體文字",cfHans:"簡體文字",cfEn:"English",cfAdd:"加入圖卡庫",printH:"列印同匯出",printHint:"A4 圖卡版可以剪出嚟貼牆；時間表版一頁睇晒全日。批量列印會印晒所有小朋友。",printCards:"🖨 A4圖卡版",printTable:"🖨 A4時間表版",printLib:"🖨 列印成個圖卡庫",printBatch:"🖨 批量列印（全部小朋友）",exportBtn:"匯出 JSON 備份",importBtn:"匯入 JSON",settings:"設定同私隱",fontSize:"字體大小",fontNormal:"標準",fontLarge:"大",fontXLarge:"特大",contrast:"對比",contrastNormal:"柔和（低刺激）",contrastHigh:"高對比",motion:"動畫",motionNormal:"溫和動畫",motionReduce:"減少動畫",pinH:"家長 PIN（鎖編輯模式，可選）",pinSet:"設定／清除",privacyNote:"私隱：所有資料只存喺呢部裝置（localStorage），唔上傳、唔收集兒童資料、冇廣告。呢個係教育支援工具，唔取代專業治療或評估。",arasaacNote:"圖卡為原創設計（emoji＋原創 SVG）。如日後使用 ARASAAC 圖示，須按 CC BY-NC-SA 授權標示出處、非商業使用；本版冇內嵌 ARASAAC 圖。",clearAll:"一鍵清除全部資料",footerNote:"日程小圖卡 v1.0.0 · 完成只會加星，星星只升不跌 · 離線可用",now:"而家做緊",next:"下一步",allDone:"今日全部完成，好叻！",restNow:"而家可以休息下",nothingYet:"呢一日未有安排，去家長模式加圖卡啦。",done:"完成",undoDone:"取消完成（星星保留）",remove:"移除",moveUp:"上移",moveDown:"下移",speak:"朗讀",addProfile:"＋ 加小朋友",profileName:"小朋友花名",stars:"星星",catAll:"全部",catDaily:"日常",catSchool:"學校",catEmotion:"情緒",catReward:"獎勵",catCustom:"自訂",morning:"早上",afternoon:"下午",evening:"傍晚",night:"夜晚",feelH:"我而家嘅感受",feelHint:"撳一張話畀大人知，唔使講出口都得。",tplSchool:"🎒 上學日",tplWeekend:"🌳 週末",tplBrush:"🪥 刷牙步驟",tplEmotion:"💛 情緒選擇",tplFirstThen:"⭐ 先做後玩",added:"加咗入時間表",greatJob:"做得好！加一粒星 ⭐",keepGoing:"慢慢嚟，你做得到",timerDone:"時間到啦，做得好好，休息下啦。",exported:"已匯出備份",imported:"匯入成功",importFail:"匯入唔到，請檢查檔案",cleared:"已清除全部資料",clearConfirm:"真係清除全部小朋友檔案同時間表？呢個動作冇得復原。",pinPrompt:"請輸入家長 PIN",pinWrong:"PIN 唔啱，慢慢再試",pinSaved:"PIN 已設定",pinCleared:"PIN 已清除",customAdded:"圖卡已加入",deleteCard:"刪除圖卡",weekdays:["星期日","星期一","星期二","星期三","星期四","星期五","星期六"],today:"今日",printTitleCards:"我嘅圖卡",printTitleTable:"我嘅時間表",printCut:"沿虛線剪出，貼喺牆上跟住做。",timeCol:"時間",doCol:"做啲乜",doneCol:"完成✓",speakNowText:"而家做緊{now}，下一步係{next}。",speakDoneText:"今日全部完成，好叻！",feelSaid:"我而家覺得{feel}"},
+"zh-Hans":{appTitle:"日程小图卡",appSub:"SEN视觉时间表生成器 · 看图就知下一步",modeChild:"小朋友",modeAdv:"家长／教师",whoToday:"今天谁用？",profileHint:"可以加多位小朋友档案；只存这部装置，不用真名，花名就可以。",todaySchedule:"我的时间表",viewDay:"逐日",viewWeek:"星期表",speakNow:"读给我听",addTime:"加入时间",addHint:"按右边图卡，或拖进来，就加到这一天。",library:"图卡库",libHint:"原创图卡，不用受版权保护图片。按一下加入，拖放也可以。",templates:"范本",tplHint:"一按套用到现在选的那天（会取代那天原有安排，可以先汇出备份）。",timerH:"温和计时器",timerHint:"慢慢来，不用急。时间到只会温和提示，不会扣星。",minutes:"分钟",timerStart:"开始",timerStop:"停下",editLib:"编辑图卡库",editLibHint:"加自己的图卡：选一个 emoji，加三语文字。只存本机。",cfEmoji:"Emoji",cfHant:"繁体文字",cfHans:"简体文字",cfEn:"English",cfAdd:"加入图卡库",printH:"列印与汇出",printHint:"A4 图卡版可以剪出来贴墙；时间表版一页看完全天。批量列印会印全部小朋友。",printCards:"🖨 A4图卡版",printTable:"🖨 A4时间表版",printLib:"🖨 列印整个图卡库",printBatch:"🖨 批量列印（全部小朋友）",exportBtn:"汇出 JSON 备份",importBtn:"汇入 JSON",settings:"设定与私隐",fontSize:"字体大小",fontNormal:"标准",fontLarge:"大",fontXLarge:"特大",contrast:"对比",contrastNormal:"柔和（低刺激）",contrastHigh:"高对比",motion:"动画",motionNormal:"温和动画",motionReduce:"减少动画",pinH:"家长 PIN（锁编辑模式，可选）",pinSet:"设定／清除",privacyNote:"私隐：所有资料只存这部装置（localStorage），不上传、不收集儿童资料、没有广告。这是教育支援工具，不取代专业治疗或评估。",arasaacNote:"图卡为原创设计（emoji＋原创 SVG）。如日后使用 ARASAAC 图示，须按 CC BY-NC-SA 授权标示出处、非商业使用；本版没有内嵌 ARASAAC 图。",clearAll:"一键清除全部资料",footerNote:"日程小图卡 v1.0.0 · 完成只会加星，星星只升不跌 · 离线可用",now:"现在做",next:"下一步",allDone:"今天全部完成，好棒！",restNow:"现在可以休息",nothingYet:"这一天未有安排，去家长模式加图卡。",done:"完成",undoDone:"取消完成（星星保留）",remove:"移除",moveUp:"上移",moveDown:"下移",speak:"朗读",addProfile:"＋ 加小朋友",profileName:"小朋友花名",stars:"星星",catAll:"全部",catDaily:"日常",catSchool:"学校",catEmotion:"情绪",catReward:"奖励",catCustom:"自订",morning:"早上",afternoon:"下午",evening:"傍晚",night:"夜晚",feelH:"我现在的感受",feelHint:"按一张告诉大人，不用说出口也可以。",tplSchool:"🎒 上学日",tplWeekend:"🌳 周末",tplBrush:"🪥 刷牙步骤",tplEmotion:"💛 情绪选择",tplFirstThen:"⭐ 先做后玩",added:"已加入时间表",greatJob:"做得好！加一粒星 ⭐",keepGoing:"慢慢来，你做得到",timerDone:"时间到了，做得很好，休息一下。",exported:"已汇出备份",imported:"汇入成功",importFail:"汇入不到，请检查档案",cleared:"已清除全部资料",clearConfirm:"真的清除全部小朋友档案与时间表？这个动作不能复原。",pinPrompt:"请输入家长 PIN",pinWrong:"PIN 不对，慢慢再试",pinSaved:"PIN 已设定",pinCleared:"PIN 已清除",customAdded:"图卡已加入",deleteCard:"删除图卡",weekdays:["星期日","星期一","星期二","星期三","星期四","星期五","星期六"],today:"今天",printTitleCards:"我的图卡",printTitleTable:"我的时间表",printCut:"沿虚线剪出，贴在墙上跟着做。",timeCol:"时间",doCol:"做什么",doneCol:"完成✓",speakNowText:"现在做{now}，下一步是{next}。",speakDoneText:"今天全部完成，好棒！",feelSaid:"我现在觉得{feel}"},
+"en":{appTitle:"Visual Day Cards",appSub:"SEN Visual Schedule Maker · See the picture, know what's next",modeChild:"Child",modeAdv:"Parent / Teacher",whoToday:"Who is using it today?",profileHint:"Add profiles for several children. Stored only on this device; a nickname is enough, no real name needed.",todaySchedule:"My Schedule",viewDay:"Day",viewWeek:"Week",speakNow:"Read to me",addTime:"Time to add",addHint:"Tap a card on the right, or drag it in, to add it to this day.",library:"Card Library",libHint:"Original cards, no copyrighted images. Tap to add, or drag and drop.",templates:"Templates",tplHint:"One tap applies to the selected day (replaces that day; export a backup first if needed).",timerH:"Gentle Timer",timerHint:"Take your time. When time is up there is only a gentle note; stars are never taken away.",minutes:"Minutes",timerStart:"Start",timerStop:"Stop",editLib:"Edit Card Library",editLibHint:"Add your own card: pick an emoji and add labels in three languages. Stored locally only.",cfEmoji:"Emoji",cfHant:"Traditional Chinese",cfHans:"Simplified Chinese",cfEn:"English",cfAdd:"Add to Library",printH:"Print & Export",printHint:"A4 card sheet can be cut out and stuck on the wall; timetable fits the whole day on one page. Batch print covers every child.",printCards:"🖨 A4 Card Sheet",printTable:"🖨 A4 Timetable",printLib:"🖨 Print Whole Library",printBatch:"🖨 Batch Print (all children)",exportBtn:"Export JSON Backup",importBtn:"Import JSON",settings:"Settings & Privacy",fontSize:"Font size",fontNormal:"Standard",fontLarge:"Large",fontXLarge:"Extra large",contrast:"Contrast",contrastNormal:"Soft (low stimulation)",contrastHigh:"High contrast",motion:"Animation",motionNormal:"Gentle animation",motionReduce:"Reduce motion",pinH:"Parent PIN (locks editing, optional)",pinSet:"Set / Clear",privacyNote:"Privacy: all data stays on this device (localStorage). Nothing is uploaded, no child data is collected, and there are no ads. This is an education support tool, not a substitute for professional therapy or assessment.",arasaacNote:"Cards are original (emoji + original SVG). If ARASAAC pictograms are used in future, they must follow CC BY-NC-SA attribution and non-commercial terms; this version embeds no ARASAAC images.",clearAll:"Clear All Data",footerNote:"Visual Day Cards v1.0.0 · Finishing only adds stars; stars never go down · Works offline",now:"Now",next:"Next",allDone:"All done today. Well done!",restNow:"Time to rest now",nothingYet:"Nothing planned this day yet. Add cards in Parent mode.",done:"Done",undoDone:"Undo done (star is kept)",remove:"Remove",moveUp:"Move up",moveDown:"Move down",speak:"Read aloud",addProfile:"+ Add Child",profileName:"Child's nickname",stars:"Stars",catAll:"All",catDaily:"Daily",catSchool:"School",catEmotion:"Feelings",catReward:"Rewards",catCustom:"Custom",morning:"Morning",afternoon:"Afternoon",evening:"Evening",night:"Night",feelH:"How I Feel Now",feelHint:"Tap a card to tell a grown-up. You don't have to say it out loud.",tplSchool:"🎒 School Day",tplWeekend:"🌳 Weekend",tplBrush:"🪥 Brushing Steps",tplEmotion:"💛 Feelings Choices",tplFirstThen:"⭐ First / Then",added:"Added to schedule",greatJob:"Well done! One more star ⭐",keepGoing:"Take your time, you can do it",timerDone:"Time is up. Great job, have a rest.",exported:"Backup exported",imported:"Import complete",importFail:"Could not import. Please check the file.",cleared:"All data cleared",clearConfirm:"Clear all child profiles and schedules? This cannot be undone.",pinPrompt:"Enter parent PIN",pinWrong:"That PIN is not right. Try again slowly.",pinSaved:"PIN saved",pinCleared:"PIN cleared",customAdded:"Card added",deleteCard:"Delete card",weekdays:["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],today:"Today",printTitleCards:"My Cards",printTitleTable:"My Schedule",printCut:"Cut along the dashed lines and stick them on the wall.",timeCol:"Time",doCol:"What to do",doneCol:"Done ✓",speakNowText:"Now is {now}. Next is {next}.",speakDoneText:"All done today. Well done!",feelSaid:"I feel {feel} now"}
+};
+/* ===== Original card library: emoji + original SVG badge. No copyrighted images. ===== */
+/* [id, category, emoji, svgBadge, zh-Hant, zh-Hans, en] */
+const CARDS=[
+["wake","daily","🌅","i-sun","起身","起床","Wake Up"],["brush","daily","🪥","i-drop","刷牙","刷牙","Brush Teeth"],
+["washface","daily","🧼","i-drop","洗面","洗脸","Wash Face"],["washhands","daily","👐","i-drop","洗手","洗手","Wash Hands"],
+["toilet","daily","🚽","i-home","去廁所","去厕所","Toilet"],["breakfast","daily","🍞","i-sun","食早餐","吃早餐","Breakfast"],
+["dress","daily","👕","i-sun","換衫","换衣服","Get Dressed"],["shoes","daily","👟","i-home","著鞋","穿鞋","Shoes On"],
+["lunch","daily","🍚","i-sun","食午餐","吃午餐","Lunch"],["dinner","daily","🍲","i-moon","食晚餐","吃晚餐","Dinner"],
+["drink","daily","🥛","i-drop","飲水","喝水","Drink Water"],["snack","daily","🍎","i-heart","茶點","茶点","Snack"],
+["tidy","daily","🧺","i-home","執拾","收拾","Tidy Up"],["bath","daily","🛁","i-drop","沖涼","洗澡","Bath / Shower"],
+["pajamas","daily","🌙","i-moon","著睡衣","穿睡衣","Pyjamas"],["sleep","daily","😴","i-moon","瞓覺","睡觉","Sleep"],
+["yumcha","daily","🫖","i-heart","飲茶","喝茶","Yum Cha"],["market","daily","🥬","i-home","去街市","去菜市场","Market"],
+["school","school","🏫","i-book","返學","上学","Go to School"],["bus","school","🚌","i-clock","搭校車","搭校车","School Bus"],
+["mtr","school","🚇","i-clock","搭港鐵","搭地铁","MTR Train"],["class","school","🧑‍🏫","i-book","上堂","上课","Lesson"],
+["reading","school","📖","i-book","閱讀","阅读","Reading"],["homework","school","✏️","i-book","做功課","做功课","Homework"],
+["writing","school","📝","i-book","寫字","写字","Writing"],["math","school","🔢","i-book","數學","数学","Maths"],
+["art","school","🎨","i-heart","畫畫","画画","Art"],["music","school","🎵","i-heart","音樂","音乐","Music"],
+["pe","school","⚽","i-sun","體育","体育","PE / Sport"],["recess","school","🧃","i-sun","小息","课间休息","Recess"],
+["library","school","📚","i-book","圖書館","图书馆","Library"],["computer","school","💻","i-book","電腦","电脑","Computer"],
+["practice","school","🌱","i-star","練習","练习","Practice"],["gohome","school","🏠","i-home","放學回家","放学回家","Go Home"],
+["happy","emotion","😊","i-heart","開心","开心","Happy"],["calm","emotion","😌","i-heart","平靜","平静","Calm"],
+["sad","emotion","😢","i-heart","唔開心","不开心","Sad"],["angry","emotion","😠","i-heart","嬲","生气","Angry"],
+["tired","emotion","🥱","i-moon","好攰","好累","Tired"],["scared","emotion","😨","i-heart","驚","害怕","Scared"],
+["hug","emotion","🤗","i-heart","要抱抱","要抱抱","Need a Hug"],["break","emotion","🌿","i-heart","要休息","要休息","Need a Break"],
+["help","emotion","🙋","i-heart","要幫忙","要帮忙","Need Help"],["proud","emotion","🌟","i-star","自豪","自豪","Proud"],
+["star","reward","⭐","i-star","星星","星星","Star"],["sticker","reward","🏅","i-star","貼紙","贴纸","Sticker"],
+["play","reward","🧸","i-star","玩玩具","玩玩具","Play"],["park","reward","🌳","i-sun","去公園","去公园","Park"],
+["story","reward","📗","i-book","聽故事","听故事","Story Time"],["song","reward","🎧","i-heart","聽歌","听歌","Listen to Songs"],
+["draw","reward","🖍️","i-heart","自由畫畫","自由画画","Free Drawing"],["treat","reward","🍪","i-star","小食獎勵","小食奖励","Treat"],
+["family","reward","👨‍👩‍👧","i-heart","親子時間","亲子时间","Family Time"],["tablet","reward","📱","i-star","平板時間","平板时间","Tablet Time"]
+];
+const TEMPLATES={
+school:[["07:00","wake"],["07:10","washface"],["07:20","brush"],["07:30","breakfast"],["07:50","dress"],["08:00","shoes"],["08:15","bus"],["09:00","class"],["10:30","recess"],["12:30","lunch"],["13:30","reading"],["15:30","gohome"],["16:30","homework"],["17:30","play"],["18:30","dinner"],["19:30","bath"],["20:00","story"],["20:30","sleep"]],
+weekend:[["08:30","wake"],["09:00","breakfast"],["09:30","brush"],["10:00","park"],["12:30","yumcha"],["14:00","draw"],["15:30","snack"],["16:00","family"],["18:30","dinner"],["19:30","bath"],["20:00","story"],["20:30","sleep"]],
+brush:[["07:20","washhands"],["07:21","brush"],["07:24","drink"],["07:25","washface"],["07:26","star"]],
+emotion:[["09:00","happy"],["09:00","calm"],["09:00","sad"],["09:00","angry"],["09:00","tired"],["09:00","hug"],["09:00","break"],["09:00","help"]],
+firstthen:[["16:00","homework"],["16:30","play"],["17:00","tidy"],["17:15","sticker"]]
+};
+</script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const LS_KEY="svsm-v1";
+const uid=()=>Math.random().toString(36).slice(2,9);
+const todayDow=()=>new Date().getDay();
+const dateKey=(d=new Date())=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function tplItems(name){return TEMPLATES[name].map(([time,cardId])=>({id:uid(),cardId,time}));}
+function defaultState(){
+  const schedules={}; for(let i=0;i<7;i++) schedules[i]= (i===0||i===6)? tplItems("weekend") : tplItems("school");
+  return {lang:"zh-Hant",mode:"child",font:"normal",contrast:"normal",motion:"normal",pin:"",
+    activeProfile:0,selectedDay:todayDow(),view:"day",cat:"all",customCards:[],
+    profiles:[{id:uid(),name:"小朋友 1",avatar:"🐰",stars:0,schedules,done:{},rewarded:{}}]};
+}
+let S;
+try{ S=JSON.parse(localStorage.getItem(LS_KEY))||defaultState(); }catch(e){ S=defaultState(); }
+if(!S.profiles||!S.profiles.length) S=defaultState();
+const save=()=>{try{localStorage.setItem(LS_KEY,JSON.stringify(S));}catch(e){}};
+const t=k=>(I18N[S.lang]&&I18N[S.lang][k])||I18N["zh-Hant"][k]||k;
+const profile=()=>S.profiles[Math.min(S.activeProfile,S.profiles.length-1)];
+function allCards(){return CARDS.map(c=>({id:c[0],cat:c[1],emoji:c[2],badge:c[3],"zh-Hant":c[4],"zh-Hans":c[5],en:c[6]}))
+  .concat(S.customCards.map(c=>({id:c.id,cat:"custom",emoji:c.emoji,badge:"i-star","zh-Hant":c.hant,"zh-Hans":c.hans||c.hant,en:c.en||c.hant})));}
+const cardById=id=>allCards().find(c=>c.id===id)||{id,cat:"custom",emoji:"🌈",badge:"i-star","zh-Hant":id,"zh-Hans":id,en:id};
+const cardName=c=>c[S.lang]||c["zh-Hant"];
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+let toastTimer;
+function toast(msg){const el=$("#toast");el.textContent=msg;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2600);}
+function speak(text){
+  try{
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang = S.lang==="en" ? "en-US" : (S.lang==="zh-Hans" ? "zh-CN" : "zh-HK"); /* 廣東話 */
+    u.rate=0.92; speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }catch(e){ toast(text); }
+}
+function sectionOf(time){const h=parseInt((time||"08:00").slice(0,2),10);return h<12?"morning":h<17?"afternoon":h<20?"evening":"night";}
+function sortedItems(day){return [...(profile().schedules[day]||[])].sort((a,b)=>(a.time||"").localeCompare(b.time||""));}
+function isDone(item){const p=profile();return !!(p.done[dateKey()]&&p.done[dateKey()][item.id]);}
+/* 星星只升不跌：首次完成 +1，取消完成唔扣星 */
+function toggleDone(item,el){
+  const p=profile(), dk=dateKey();
+  p.done[dk]=p.done[dk]||{};
+  if(p.done[dk][item.id]){ delete p.done[dk][item.id]; toast(t("keepGoing")); }
+  else{
+    p.done[dk][item.id]=true;
+    const rk=dk+":"+item.id;
+    if(!p.rewarded[rk]){ p.rewarded[rk]=true; p.stars=(p.stars||0)+1; toast(t("greatJob")); }
+    else toast(t("keepGoing"));
+    if(el&&S.motion!=="reduce"){el.classList.add("celebrate");}
+    speak(cardName(cardById(item.cardId))+"。"+t("greatJob"));
+  }
+  save(); render();
+}
+function nowNextItems(){
+  const items=sortedItems(S.selectedDay);
+  const undone=items.filter(i=>!isDone(i));
+  return {items,now:undone[0]||null,next:undone[1]||null};
+}
+function applyI18n(){
+  document.documentElement.lang=S.lang;
+  $$("[data-i18n]").forEach(el=>{el.textContent=t(el.dataset.i18n);});
+  document.title=t("appTitle")+"｜"+t("appSub");
+}
+function renderProfiles(){
+  const bar=$("#profileBar"); bar.innerHTML="";
+  S.profiles.forEach((p,i)=>{
+    const b=document.createElement("button"); b.className="chip"; b.setAttribute("aria-pressed",i===S.activeProfile);
+    b.innerHTML='<span class="ava" aria-hidden="true">'+esc(p.avatar)+'</span>'+esc(p.name);
+    b.onclick=()=>{S.activeProfile=i;save();render();};
+    bar.appendChild(b);
+  });
+  const add=document.createElement("button"); add.className="btn small adv-only"; add.textContent=t("addProfile");
+  add.onclick=()=>{
+    const name=prompt(t("profileName"),"小朋友 "+(S.profiles.length+1)); if(!name) return;
+    const avatars=["🐰","🐼","🦊","🐨","🦁","🐸","🐵","🦉"];
+    const schedules={}; for(let i=0;i<7;i++) schedules[i]=tplItems(i===0||i===6?"weekend":"school");
+    S.profiles.push({id:uid(),name:name.slice(0,16),avatar:avatars[S.profiles.length%avatars.length],stars:0,schedules,done:{},rewarded:{}});
+    S.activeProfile=S.profiles.length-1; save(); render();
+  };
+  bar.appendChild(add);
+  const st=document.createElement("span"); st.className="stars";
+  st.textContent="⭐ "+t("stars")+"："+(profile().stars||0); st.setAttribute("aria-label",t("stars")+" "+(profile().stars||0));
+  bar.appendChild(st);
+}
+function renderDayTabs(){
+  const box=$("#dayTabs"); box.innerHTML="";
+  const order=[1,2,3,4,5,6,0];
+  order.forEach(d=>{
+    const b=document.createElement("button");
+    b.textContent=t("weekdays")[d]+(d===todayDow()?" · "+t("today"):"");
+    b.setAttribute("aria-pressed",d===S.selectedDay);
+    if(d===todayDow()) b.classList.add("today");
+    b.onclick=()=>{S.selectedDay=d;save();render();};
+    box.appendChild(b);
+  });
+}
+function nnCard(label,item,cls,fallback){
+  if(!item) return '<div class="nn '+cls+'"><div class="nn-label">'+esc(label)+'</div><div class="nn-emoji">🌈</div><div class="nn-name">'+esc(fallback)+'</div></div>';
+  const c=cardById(item.cardId);
+  return '<div class="nn '+cls+'"><div class="nn-label">'+esc(label)+'</div><div class="nn-emoji" aria-hidden="true">'+c.emoji+'</div><div class="nn-name">'+esc(cardName(c))+'</div><div class="nn-time">'+esc(item.time||"")+'</div></div>';
+}
+function renderNowNext(){
+  const {items,now,next}=nowNextItems();
+  $("#nowNext").innerHTML = items.length
+    ? nnCard(t("now"),now,"now",t("allDone"))+nnCard(t("next"),next,"next",t("restNow"))
+    : nnCard(t("now"),null,"now",t("nothingYet"))+nnCard(t("next"),null,"next",t("restNow"));
+}
+function renderTimeline(){
+  const box=$("#timeline"); box.innerHTML="";
+  const items=sortedItems(S.selectedDay);
+  if(!items.length){box.innerHTML='<div class="empty">'+esc(t("nothingYet"))+'</div>';return;}
+  let curSection="";
+  items.forEach((item,idx)=>{
+    const sec=sectionOf(item.time);
+    if(sec!==curSection){curSection=sec;const h=document.createElement("div");h.className="section-label";h.textContent=t(sec);box.appendChild(h);}
+    const c=cardById(item.cardId), done=isDone(item);
+    const row=document.createElement("div"); row.className="item"+(done?" done":"");
+    row.draggable=S.mode==="adv"; row.dataset.itemId=item.id;
+    row.innerHTML='<span class="emo" aria-hidden="true">'+c.emoji+'<svg class="badge"><use href="#'+c.badge+'"/></svg></span>'
+      +'<span class="meta"><span class="name">'+esc(cardName(c))+'</span><br><span class="sub">'+esc(item.time||"")+'</span></span>';
+    const tools=document.createElement("span"); tools.className="tools adv-only";
+    const mk=(label,fn)=>{const b=document.createElement("button");b.className="iconbtn";b.textContent=label;b.setAttribute("aria-label",label+" "+cardName(c));b.onclick=fn;return b;};
+    tools.append(mk("🔊",()=>speak(cardName(c))));
+    tools.append(mk("↑",()=>moveItem(item.id,-1)));
+    tools.append(mk("↓",()=>moveItem(item.id,1)));
+    tools.append(mk("✕",()=>{const p=profile();p.schedules[S.selectedDay]=p.schedules[S.selectedDay].filter(x=>x.id!==item.id);save();render();}));
+    tools.children[2].title=t("moveDown"); tools.children[1].title=t("moveUp"); tools.children[3].title=t("remove");
+    row.appendChild(tools);
+    const db=document.createElement("button"); db.className="donebtn";
+    db.textContent=done?"✓":"○"; db.setAttribute("aria-pressed",done);
+    db.setAttribute("aria-label",(done?t("undoDone"):t("done"))+"："+cardName(c));
+    db.onclick=()=>toggleDone(item,row);
+    row.appendChild(db);
+    row.addEventListener("dragstart",e=>{e.dataTransfer.setData("text/item",item.id);});
+    row.addEventListener("dragover",e=>e.preventDefault());
+    row.addEventListener("drop",e=>{
+      e.preventDefault();
+      const dragId=e.dataTransfer.getData("text/item"), cardId=e.dataTransfer.getData("text/card");
+      if(cardId) addCard(cardId);
+      else if(dragId&&dragId!==item.id) reorder(dragId,item.id);
+    });
+    box.appendChild(row);
+  });
+  box.ondragover=e=>e.preventDefault();
+  box.ondrop=e=>{e.preventDefault();const cardId=e.dataTransfer.getData("text/card");if(cardId)addCard(cardId);};
+}
+function reorder(dragId,targetId){
+  const p=profile(), list=sortedItems(S.selectedDay);
+  const from=list.findIndex(x=>x.id===dragId), to=list.findIndex(x=>x.id===targetId);
+  if(from<0||to<0) return;
+  const [moved]=list.splice(from,1); list.splice(to,0,moved);
+  /* 保持時間順序顯示：交換時間令拖放結果可見 */
+  const times=list.map(x=>x.time).sort();
+  list.forEach((x,i)=>x.time=times[i]);
+  p.schedules[S.selectedDay]=list; save(); render();
+}
+function moveItem(id,dir){
+  const list=sortedItems(S.selectedDay), i=list.findIndex(x=>x.id===id), j=i+dir;
+  if(i<0||j<0||j>=list.length) return;
+  const tmp=list[i].time; list[i].time=list[j].time; list[j].time=tmp;
+  profile().schedules[S.selectedDay]=list; save(); render();
+}
+function addCard(cardId){
+  const time=$("#addTime").value||"08:00";
+  profile().schedules[S.selectedDay].push({id:uid(),cardId,time});
+  save(); render(); toast(t("added")+"："+cardName(cardById(cardId)));
+}
+function renderLibrary(){
+  const cats=[["all",t("catAll")],["daily",t("catDaily")],["school",t("catSchool")],["emotion",t("catEmotion")],["reward",t("catReward")],["custom",t("catCustom")]];
+  const ct=$("#catTabs"); ct.innerHTML="";
+  cats.forEach(([id,label])=>{
+    const b=document.createElement("button"); b.textContent=label; b.setAttribute("aria-pressed",S.cat===id);
+    b.onclick=()=>{S.cat=id;save();renderLibrary();}; ct.appendChild(b);
+  });
+  const grid=$("#libGrid"); grid.innerHTML="";
+  allCards().filter(c=>S.cat==="all"||c.cat===S.cat).forEach(c=>{
+    const b=document.createElement("button"); b.className="card"; b.dataset.cat=c.cat; b.draggable=true;
+    b.setAttribute("aria-label",cardName(c));
+    b.innerHTML='<svg class="badge" aria-hidden="true"><use href="#'+c.badge+'"/></svg><span class="emo" aria-hidden="true">'+c.emoji+'</span><span class="nm">'+esc(cardName(c))+'</span>';
+    b.onclick=()=>addCard(c.id);
+    b.addEventListener("dragstart",e=>e.dataTransfer.setData("text/card",c.id));
+    grid.appendChild(b);
+  });
+  const cl=$("#customList"); cl.innerHTML="";
+  S.customCards.forEach(c=>{
+    const s=document.createElement("span"); s.className="chip";
+    s.innerHTML=esc(c.emoji)+" "+esc(c.hant);
+    const d=document.createElement("button"); d.className="iconbtn"; d.textContent="✕"; d.setAttribute("aria-label",t("deleteCard")+" "+c.hant);
+    d.onclick=()=>{S.customCards=S.customCards.filter(x=>x.id!==c.id);save();render();};
+    s.appendChild(d); cl.appendChild(s);
+  });
+}
+function renderEmotion(){
+  const box=$("#emotionBox");
+  const feelings=allCards().filter(c=>c.cat==="emotion");
+  box.innerHTML='<h2 style="margin-top:26px">'+esc(t("feelH"))+'</h2><p class="hint">'+esc(t("feelHint"))+'</p>';
+  const grid=document.createElement("div"); grid.className="lib";
+  feelings.forEach(c=>{
+    const b=document.createElement("button"); b.className="card"; b.dataset.cat="emotion";
+    b.innerHTML='<span class="emo" aria-hidden="true">'+c.emoji+'</span><span class="nm">'+esc(cardName(c))+'</span>';
+    b.setAttribute("aria-label",cardName(c));
+    b.onclick=()=>{const msg=t("feelSaid").replace("{feel}",cardName(c));toast(msg);speak(msg);};
+    grid.appendChild(b);
+  });
+  box.appendChild(grid);
+}
+function renderWeek(){
+  const grid=$("#weekGrid"); grid.innerHTML="";
+  [1,2,3,4,5,6,0].forEach(d=>{
+    const items=[...(profile().schedules[d]||[])].sort((a,b)=>(a.time||"").localeCompare(b.time||""));
+    const b=document.createElement("button"); b.className="wday";
+    b.innerHTML="<h3>"+esc(t("weekdays")[d])+(d===todayDow()?" · "+esc(t("today")):"")+"</h3>"
+      +items.slice(0,8).map(i=>{const c=cardById(i.cardId);return '<span class="witem"><span aria-hidden="true">'+c.emoji+'</span>'+esc(i.time||"")+" "+esc(cardName(c))+"</span>";}).join("")
+      +(items.length>8?'<span class="witem">… +'+(items.length-8)+"</span>":"");
+    b.onclick=()=>{S.selectedDay=d;S.view="day";save();render();};
+    grid.appendChild(b);
+  });
+}
+function renderTemplates(){
+  const row=$("#tplRow"); row.innerHTML="";
+  [["school",t("tplSchool")],["weekend",t("tplWeekend")],["brush",t("tplBrush")],["emotion",t("tplEmotion")],["firstthen",t("tplFirstThen")]].forEach(([name,label])=>{
+    const b=document.createElement("button"); b.className="btn"; b.textContent=label;
+    b.onclick=()=>{profile().schedules[S.selectedDay]=tplItems(name);save();render();toast(label);};
+    row.appendChild(b);
+  });
+}
+function render(){
+  applyI18n();
+  document.body.dataset.mode=S.mode;
+  document.documentElement.dataset.font=S.font;
+  document.documentElement.dataset.contrast=S.contrast;
+  document.documentElement.dataset.motion=S.motion;
+  $("#modeChild").setAttribute("aria-pressed",S.mode==="child");
+  $("#modeAdv").setAttribute("aria-pressed",S.mode==="adv");
+  $("#viewDay").setAttribute("aria-pressed",S.view==="day");
+  $("#viewWeek").setAttribute("aria-pressed",S.view==="week");
+  $("#dayView").hidden=S.view!=="day"; $("#weekView").hidden=S.view!=="week";
+  $("#langSel").value=S.lang; $("#fontSel").value=S.font; $("#contrastSel").value=S.contrast; $("#motionSel").value=S.motion;
+  renderProfiles(); renderDayTabs(); renderNowNext(); renderTimeline(); renderLibrary(); renderEmotion(); renderWeek(); renderTemplates();
+}
+</script>
+<script>
+"use strict";
+/* ===== Events ===== */
+$("#modeChild").onclick=()=>{S.mode="child";save();render();};
+$("#modeAdv").onclick=()=>{
+  if(S.pin){const v=prompt(t("pinPrompt"));if(v!==S.pin){toast(t("pinWrong"));return;}}
+  S.mode="adv";save();render();
+};
+$("#viewDay").onclick=()=>{S.view="day";save();render();};
+$("#viewWeek").onclick=()=>{S.view="week";save();render();};
+$("#langSel").onchange=e=>{S.lang=e.target.value;save();render();};
+$("#fontSel").onchange=e=>{S.font=e.target.value;save();render();};
+$("#contrastSel").onchange=e=>{S.contrast=e.target.value;save();render();};
+$("#motionSel").onchange=e=>{S.motion=e.target.value;save();render();};
+$("#speakNowBtn").onclick=()=>{
+  const {now,next}=nowNextItems();
+  if(!now){speak(t("speakDoneText"));toast(t("allDone"));return;}
+  speak(t("speakNowText").replace("{now}",cardName(cardById(now.cardId))).replace("{next}",next?cardName(cardById(next.cardId)):t("restNow")));
+};
+$("#customForm").onsubmit=e=>{
+  e.preventDefault();
+  const hant=$("#cfHant").value.trim(); if(!hant) return;
+  S.customCards.push({id:"custom-"+uid(),emoji:$("#cfEmoji").value.trim()||"🌈",hant,hans:$("#cfHans").value.trim(),en:$("#cfEn").value.trim()});
+  e.target.reset(); $("#cfEmoji").value="🌈"; S.cat="custom"; save(); render(); toast(t("customAdded"));
+};
+$("#pinSet").onclick=()=>{
+  const v=$("#pinInput").value.trim(); S.pin=v; $("#pinInput").value=""; save();
+  toast(v?t("pinSaved"):t("pinCleared"));
+};
+$("#clearBtn").onclick=()=>{
+  if(!confirm(t("clearConfirm"))) return;
+  localStorage.removeItem(LS_KEY); S=defaultState(); save(); render(); toast(t("cleared"));
+};
+$("#exportBtn").onclick=()=>{
+  const data={app:"sen-visual-schedule-maker",version:"1.0.0",exportedAt:new Date().toISOString(),state:S};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download="visual-day-cards-backup.json"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  toast(t("exported"));
+};
+$("#importFile").onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  f.text().then(txt=>{
+    try{
+      const data=JSON.parse(txt), st=data.state||data;
+      if(!st||!Array.isArray(st.profiles)||!st.profiles.length) throw new Error("bad");
+      S=Object.assign(defaultState(),st); save(); render(); toast(t("imported"));
+    }catch(err){ toast(t("importFail")); }
+  });
+  e.target.value="";
+};
+/* ===== Gentle timer ===== */
+let timerId=null,timerEnd=0,timerTotal=0;
+function timerTick(){
+  const left=Math.max(0,Math.round((timerEnd-Date.now())/1000));
+  const mm=String(Math.floor(left/60)).padStart(2,"0"), ss=String(left%60).padStart(2,"0");
+  $("#timerText").textContent=mm+":"+ss;
+  $("#timerFill").style.width=(timerTotal?((timerTotal-left)/timerTotal*100):0)+"%";
+  if(left<=0){clearInterval(timerId);timerId=null;toast(t("timerDone"));speak(t("timerDone"));}
+}
+$("#timerStart").onclick=()=>{
+  const mins=Math.min(60,Math.max(1,parseInt($("#timerMin").value,10)||5));
+  timerTotal=mins*60; timerEnd=Date.now()+timerTotal*1000;
+  clearInterval(timerId); timerTick(); timerId=setInterval(timerTick,500);
+};
+$("#timerStop").onclick=()=>{clearInterval(timerId);timerId=null;$("#timerText").textContent="";$("#timerFill").style.width="0%";};
+/* ===== Print ===== */
+function printCardsHTML(p,day){
+  const items=[...(p.schedules[day]||[])].sort((a,b)=>(a.time||"").localeCompare(b.time||""));
+  return "<h1>"+esc(p.avatar+" "+p.name)+" · "+esc(t("printTitleCards"))+"</h1>"
+    +'<p class="p-sub">'+esc(t("weekdays")[day])+" · "+esc(t("printCut"))+"</p>"
+    +'<div class="p-cards">'+items.map(i=>{const c=cardById(i.cardId);
+      return '<div class="p-card"><span class="emo">'+c.emoji+'</span><div class="nm">'+esc(cardName(c))+'</div><div class="tm">'+esc(i.time||"")+"</div></div>";}).join("")+"</div>"
+    +'<p class="p-stars">⭐ '+esc(t("stars"))+"："+(p.stars||0)+"</p>";
+}
+function printTableHTML(p,day){
+  const items=[...(p.schedules[day]||[])].sort((a,b)=>(a.time||"").localeCompare(b.time||""));
+  return "<h1>"+esc(p.avatar+" "+p.name)+" · "+esc(t("printTitleTable"))+"</h1>"
+    +'<p class="p-sub">'+esc(t("weekdays")[day])+"</p>"
+    +'<table class="p-table"><thead><tr><th>'+esc(t("timeCol"))+"</th><th></th><th>"+esc(t("doCol"))+"</th><th>"+esc(t("doneCol"))+"</th></tr></thead><tbody>"
+    +items.map(i=>{const c=cardById(i.cardId);
+      return "<tr><td>"+esc(i.time||"")+'</td><td class="emo">'+c.emoji+"</td><td>"+esc(cardName(c))+"</td><td>☐</td></tr>";}).join("")
+    +'</tbody></table><p class="p-stars">⭐ '+esc(t("stars"))+"："+(p.stars||0)+"</p>";
+}
+function doPrint(html){$("#printArea").innerHTML=html;setTimeout(()=>window.print(),60);}
+$("#printCards").onclick=()=>doPrint(printCardsHTML(profile(),S.selectedDay));
+$("#printTable").onclick=()=>doPrint(printTableHTML(profile(),S.selectedDay));
+$("#printBatch").onclick=()=>doPrint(S.profiles.map((p,i)=>'<div class="'+(i<S.profiles.length-1?"p-page":"")+'">'+printTableHTML(p,S.selectedDay)+"</div>").join(""));
+$("#printLib").onclick=()=>{
+  const cards=allCards();
+  doPrint("<h1>"+esc(t("library"))+'</h1><p class="p-sub">'+esc(t("printCut"))+'</p><div class="p-cards">'
+    +cards.map(c=>'<div class="p-card"><span class="emo">'+c.emoji+'</span><div class="nm">'+esc(cardName(c))+"</div></div>").join("")+"</div>");
+};
+render();
+/* Test hooks (pure logic, no data leaves the device) */
+window.__SVSM__={getState:()=>S,CARDS,TEMPLATES,I18N,sectionOf,cardById,toggleDone,nowNextItems,printCardsHTML,printTableHTML,version:"1.0.0"};
+</script>
+</body>
+</html>
